@@ -1,0 +1,10 @@
+import app.extension.codenus.user.route
+import app.extension.codenus.role.route
+import app.extension.codenus.permission.route
+import app.extension.codenus.sms.route
+import app.extension.home.page.route
+import app.extension.codenus.setting.route
+import app.extension.codenus.storage.route
+import app.extension.codenus.menu.route
+import app.extension.codenus.activity.route
+import routes.web
