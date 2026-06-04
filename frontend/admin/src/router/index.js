@@ -13,7 +13,8 @@ import {role} from './guards.js'
 import template from '../layouts/admin.vue'
 
 /* {{place new import}} */
-const notFound = () => import('../views/notFound.vue')
+const accounts = () => import("../views/account.vue");
+
 
 const base = () => import('../views/dashboard.vue')
 
@@ -29,6 +30,7 @@ const router = createRouter({
       children: [
         {path: '', name: 'base', component: base},
         /* {{place new app route}} */
+{ path: "accounts", name: "accounts", component: accounts },
       ]
     },
     /* {{place new route}} */
