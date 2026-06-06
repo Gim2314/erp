@@ -1,75 +1,62 @@
-I want to build an ERP system similar to ERPNext, but without using the Doctype architecture. Instead, I want to base it on the architecture of a specific reference project — the one whose code is located inside the extension folder.
+# erpMe - Open Source ERP System
 
-Please do the following for me:
+> پیاده‌سازی کامل ERPNext بر اساس معماری Renus Framework
 
-Analyze the overall architecture of this reference project in detail.
+## 📋 مقدمه
 
-Explain to me step by step where and how I should start building my ERP system based on that architecture.
-
-Highlight key differences between ERPNext's Doctype architecture and this project’s approach.
-
-Provide a clear development roadmap, starting from the very first step for build ERPNext.
-
-# Codenus
-
-**Codenus** is a web application designed to provide a seamless experience for both users and administrators. This project features a backend built with Python and a frontend developed using modern JavaScript frameworks. The application is structured to facilitate easy configuration, installation, and deployment.
-
-## Key Features
-
-- **Modular Architecture:** Organized into distinct backend and frontend components for easy maintenance and updates.
-- **Customizable Configuration:** Modify configuration files to tailor the application to your specific needs.
-- **User-Friendly Interface:** Intuitive design ensures a smooth experience for both general users and administrators.
-- **Real-Time Development:** Supports hot-reloading in the frontend for immediate feedback during development.
-
-## Installation and Setup
-
-To get started with Codenus, follow these steps:
-
-### 1. Clone the Repository
-
-Download the project files from GitHub:
-
-git clone https://github.com/kak-smko/codenus
+**erpMe** یک سیستم ERP متن‌باز است که بر روی فریمورک **Renus** و **MongoDB** ساخته شده است. این پروژه تمام قابلیت‌های ERPNext را بدون هیچ تفاوت کارکردی پیاده‌سازی می‌کند.
 
 
-### 2. Install Dependencies
+## 🏗️ معماری
 
-Navigate to the project directory and install the required dependencies:
+```
+erpMe/
+├── app/                          # ماژول‌های اصلی
+│   ├── company/                  # ماژول شرکت
+│   ├── accounts/                 # ماژول حسابداری
+│   ├── stock/                    # ماژول موجودی
+│   ├── buying/                   # ماژول خریداری
+│   ├── selling/                  # ماژول فروش
+│   ├── manufacturing/            # ماژول تولید
+│   ├── assets/                   # ماژول دارایی‌ها
+│   ├── extension/codenus/        # Extensions
+│   └── ...
+├── config/                       # تنظیمات
+├── job/                          # Background Jobs
+├── routes/                       # Global Routes
+├── main.py                       # Entry Point
+└── README.md                     # مستندات
+```
+
+## 📦 ماژول‌های پیاده‌سازی‌شد
+## 🚀 شروع سریع
+
+### الزامیات
 
 ```bash
-cd codenus
-# For backend
+- Python 3.8+
+- MongoDB
+- pip
+```
+
+### نصب
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/erpMe.git
+cd erpMe
+
+# Install dependencies
 pip install -r requirements.txt
-# For frontend
-cd frontend/admin
-npm install
-cd frontend/index
-npm install
-```
 
-### 3. Configure the Application
-
-Modify the configuration files located in the `config` directory to suit your environment.
-
-### 4. Run the Application
-
-Start the backend server and the frontend development server:
-
-```bash
-# Start backend
+# Run the application
 python main.py
-
-# Start frontend
-cd frontend/admin
-npm run dev
-cd frontend/index
-npm run dev
 ```
 
-## Contributing
+### URL‌های اصلی
 
-We welcome contributions! We would be very happy to have you join us.
-
-## License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+```
+Admin Panel:  http://admin.localhost:8000
+API:          http://localhost:8000/api
+Dashboard:    http://localhost:8000/desk
+```
