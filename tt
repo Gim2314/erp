@@ -1,0 +1,15 @@
+من ماژول کمپانی را به صورت صحیح اصلاح کردم.
+ابتدا فریمورک https://github.com/kak-smko/renus را کامل مطاله کن تا اصول را یادبگیری.
+۲. ماژول های دیگر رو کامل مثل اصول طراحی ماژول کمپانی طراحی کن.
+مثلا:
+app/company/
+app/accounts/
+app/bank/
+app/buying/
+app/selling/
+app/stock/
+app/manufacturing
+app/assets
+app/setup
+,...
+توجه داشته باش که باید از روی https://github.com/frappe/erpnext پیاده سازی انجام شود و ماژول ها نباید تفاوت عملکردی داشته باشند.
