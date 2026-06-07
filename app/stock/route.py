@@ -3,7 +3,8 @@ from renus.core.routing import Router
 
 from app.stock.controller import (
     ItemController, WarehouseController, 
-    StockEntryController, StockLedgerController
+    StockEntryController, StockLedgerController,
+    OpeningStockController, FiscalYearClosureController
 )
 from app.extension.codenus.permission.middleware import PermissionMiddleware
 from app.extension.codenus.user.middleware import AuthMiddleware
@@ -24,3 +25,9 @@ admin_router.post("/stock-entries/{id:oid}/submit", StockEntryController, func="
 
 admin_router.get("/stock-ledger/balance/{item_id:oid}/{warehouse_id:oid}", StockLedgerController, func="get_balance", middlewares=[PermissionMiddleware("stock_ledger")])
 admin_router.get("/stock-ledger/report", StockLedgerController, func="get_ledger", middlewares=[PermissionMiddleware("stock_ledger")])
+
+# مسیرهای موجودی اول دوره
+admin_router.crud("/opening-stock", OpeningStockController, middlewares=[PermissionMiddleware("opening_stock")])
+
+# مسیرهای بستن سال مالی
+admin_router.crud("/fiscal-year-closure", FiscalYearClosureController, middlewares=[PermissionMiddleware("fiscal_year_closure")])
