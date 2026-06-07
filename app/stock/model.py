@@ -494,3 +494,231 @@ class StockLedgerEntries(ModelBase[StockLedgerEntry]):
             balance += Decimal(str(entry.get('actual_qty', 0)))
         
         return balance
+
+
+class OpeningStockBalance(ReModel):
+    """
+    مدل موجودی اول دوره (Opening Stock Balance)
+    ثبت موجودی اولیه کالاها در انبارها برای شروع سال مالی یا راه‌اندازی سیستم
+    """
+    
+    _id: ObjectId
+    
+    # شماره سند
+    voucher_no: str  # شماره سند موجودی اول دوره
+    
+    # تاریخ
+    posting_date: datetime  # تاریخ ثبت موجودی اول دوره
+    
+    # سال مالی مرتبط
+    fiscal_year: ObjectId  # مرجع به سال مالی
+    
+    # وضعیت
+    status: str = "Draft"  # Draft, Submitted, Cancelled
+    
+    # شرکت
+    company: ObjectId
+    
+    # انبار
+    warehouse: Optional[ObjectId] = None  # انبار پیش‌فرض (اختیاری - می‌تواند در سطوح مشخص شود)
+    
+    # توضیحات
+    user_remark: Optional[str] = None
+    narration: Optional[str] = None
+    
+    # سطوح موجودی اول دوره
+    items: List[dict] = []  # [{item, warehouse, qty, rate, amount, batch_no, ...}, ...]
+    
+    # ارزش کل
+    total_qty: Decimal = Decimal('0.00')
+    total_amount: Decimal = Decimal('0.00')
+    
+    # سند حسابداری ایجاد شده
+    journal_entry: Optional[ObjectId] = None
+    
+    # تاییدیه
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    
+    created_at: datetime
+    updated_at: datetime
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+
+
+class OpeningStockBalances(ModelBase[OpeningStockBalance]):
+    collection_name = "opening_stock_balances"
+    document_model = OpeningStockBalance
+    
+    def __init__(self, request) -> None:
+        super().__init__()
+        self.request = request
+    
+    def boot_event(self, typ: str, old, new, session=None):
+        ActivityService().handle(typ, old, new, self.request, self.collection_name, session)
+    
+    def get_opening_by_fiscal_year(self, fiscal_year_id: ObjectId) -> list:
+        """دریافت تمام اسناد موجودی اول دوره برای یک سال مالی"""
+        return self.where({"fiscal_year": fiscal_year_id}).get()
+    
+    def has_opening_for_item(self, item_id: ObjectId, fiscal_year_id: ObjectId) -> bool:
+        """بررسی اینکه آیا برای کالایی در سال مالی مشخص موجودی اول دوره ثبت شده است"""
+        result = self.where({
+            "fiscal_year": fiscal_year_id,
+            "status": "Submitted",
+            "items.item": item_id
+        }).first()
+        return result is not None
+
+
+class OpeningStockItem(ReModel):
+    """
+    سطر موجودی اول دوره
+    """
+    
+    _id: ObjectId
+    
+    opening_stock: ObjectId  # مرجع به سند موجودی اول دوره
+    
+    # کالا
+    item: ObjectId
+    item_code: Optional[str] = None
+    item_name: Optional[str] = None
+    
+    # انبار
+    warehouse: ObjectId
+    
+    # مقادیر
+    qty: Decimal = Decimal('0.00')  # مقدار
+    rate: Decimal = Decimal('0.00')  # نرخ واحد
+    amount: Decimal = Decimal('0.00')  # مبلغ کل (qty * rate)
+    
+    # بچ و سریال
+    batch_no: Optional[ObjectId] = None
+    serial_nos: List[str] = []
+    
+    # واحد اندازه‌گیری
+    uom: Optional[str] = None
+    
+    # حساب‌های حسابداری
+    valuation_account: Optional[ObjectId] = None  # حساب ارزش‌گذاری موجودی
+    
+    # توضیحات
+    description: Optional[str] = None
+    
+    company: ObjectId
+    
+    created_at: datetime
+    updated_at: datetime
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+
+
+class OpeningStockItems(ModelBase[OpeningStockItem]):
+    collection_name = "opening_stock_items"
+    document_model = OpeningStockItem
+    
+    def __init__(self, request) -> None:
+        super().__init__()
+        self.request = request
+    
+    def boot_event(self, typ: str, old, new, session=None):
+        ActivityService().handle(typ, old, new, self.request, self.collection_name, session)
+    
+    def get_items_by_opening(self, opening_id: ObjectId) -> list:
+        return self.where({"opening_stock": opening_id}).get()
+
+
+class FiscalYearClosure(ReModel):
+    """
+    مدل بستن سال مالی (Fiscal Year Closure)
+    ثبت عملیات بستن سال مالی و انتقال مانده‌ها به سال جدید
+    """
+    
+    _id: ObjectId
+    
+    # شماره سند بستن سال
+    closure_no: str
+    
+    # سال مالی در حال بسته شدن
+    fiscal_year: ObjectId  # سالی که بسته می‌شود
+    fiscal_year_name: Optional[str] = None
+    
+    # سال مالی جدید (برای انتقال مانده‌ها)
+    new_fiscal_year: ObjectId  # سالی که مانده‌ها به آن منتقل می‌شوند
+    new_fiscal_year_name: Optional[str] = None
+    
+    # شرکت
+    company: ObjectId
+    
+    # تاریخ بستن
+    closing_date: datetime  # تاریخ آخرین روز سال مالی
+    posting_date: datetime  # تاریخ ثبت عملیات بستن
+    
+    # وضعیت
+    status: str = "Draft"  # Draft, In Progress, Completed, Cancelled
+    
+    # نوع بستن
+    close_type: str = "Full"  # Full (کامل), Partial (جزئی - فقط حساب‌های موقت)
+    
+    # گزینه‌ها
+    carry_forward_leeway: bool = True  # آیا مانده حساب‌های دائم منتقل شود؟
+    create_closing_entries: bool = True  # آیا اسناد حسابداری بستن ایجاد شود؟
+    allow_negative_stock: bool = False  # آیا موجودی منفی مجاز است؟
+    
+    # خلاصه عملیات
+    total_income: Decimal = Decimal('0.00')  # کل درآمد سال
+    total_expense: Decimal = Decimal('0.00')  # کل هزینه سال
+    net_profit_loss: Decimal = Decimal('0.00')  # سود/زیان خالص
+    total_assets: Decimal = Decimal('0.00')  # کل دارایی‌ها
+    total_liabilities: Decimal = Decimal('0.00')  # کل بدهی‌ها
+    total_equity: Decimal = Decimal('0.00')  # کل سرمایه
+    total_stock_value: Decimal = Decimal('0.00')  # کل ارزش موجودی
+    
+    # اسناد حسابداری ایجاد شده
+    closing_journal_entries: List[ObjectId] = []  # لیست اسناد بستن حساب‌های موقت
+    opening_journal_entries: List[ObjectId] = []  # لیست اسناد افتتاحیه سال جدید
+    stock_adjustment_entries: List[ObjectId] = []  # اسناد تعدیل موجودی
+    
+    # گزارش خطاها
+    errors: List[str] = []
+    warnings: List[str] = []
+    
+    # توضیحات
+    user_remark: Optional[str] = None
+    narration: Optional[str] = None
+    
+    # تاییدیه
+    approved_by: Optional[str] = None
+    approved_at: Optional[datetime] = None
+    completed_by: Optional[str] = None
+    completed_at: Optional[datetime] = None
+    
+    created_at: datetime
+    updated_at: datetime
+    created_by: Optional[str] = None
+    updated_by: Optional[str] = None
+
+
+class FiscalYearClosures(ModelBase[FiscalYearClosure]):
+    collection_name = "fiscal_year_closures"
+    document_model = FiscalYearClosure
+    
+    def __init__(self, request) -> None:
+        super().__init__()
+        self.request = request
+    
+    def boot_event(self, typ: str, old, new, session=None):
+        ActivityService().handle(typ, old, new, self.request, self.collection_name, session)
+    
+    def get_closure_by_fiscal_year(self, fiscal_year_id: ObjectId) -> dict:
+        """دریافت اطلاعات بستن سال مالی"""
+        return self.where({"fiscal_year": fiscal_year_id}).first()
+    
+    def is_fiscal_year_closed(self, fiscal_year_id: ObjectId) -> bool:
+        """بررسی اینکه آیا سال مالی بسته شده است"""
+        result = self.where({
+            "fiscal_year": fiscal_year_id,
+            "status": "Completed"
+        }).first()
+        return result is not None

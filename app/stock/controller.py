@@ -14,9 +14,12 @@ from app.stock.model import (
     StockLedgerEntries, StockLedgerEntry,
     Batches, Batch,
     SerialNos, SerialNo,
-    ItemGroups, ItemGroup
+    ItemGroups, ItemGroup,
+    OpeningStockBalances, OpeningStockBalance,
+    FiscalYearClosures, FiscalYearClosure
 )
 from app.extension.codenus.table.model import Table
+from app.stock.service import StockService
 
 
 class ItemController:
@@ -380,3 +383,125 @@ class StockLedgerController:
         
         entries = StockLedgerEntries(self.request).where(query).get()
         return JsonResponse(entries)
+
+
+class OpeningStockController:
+    """کنترلر مدیریت موجودی اول دوره"""
+    
+    def __init__(self, request: Request) -> None:
+        self.request = request
+        self.stock_service = StockService(request)
+
+    def __inputs(self, id=None):
+        return Validate(self.request.inputs).rules(
+            {
+                "voucher_no": [vr.String, vr.MaxLen(50)],
+                "posting_date": [vr.Required, vr.Date],
+                "fiscal_year": [vr.Required, vr.ObjectId],
+                "company": [vr.Required, vr.ObjectId],
+                "user_remark": [vr.String, vr.MaxLen(500)],
+                "narration": [vr.String, vr.MaxLen(1000)],
+                "items": [vr.Required, vr.List]
+            }
+        )
+
+    def index(self):
+        """دریافت لیست اسناد موجودی اول دوره"""
+        m = Table(OpeningStockBalances(self.request))
+        m.fields = {
+            "_id": {"type": "r-text-input", "formInput": False},
+            "voucher_no": {"type": "r-text-input", "props": {"rules": ["required"]}},
+            "posting_date": {"type": "r-date-input"},
+            "fiscal_year": {"type": "r-select"},
+            "total_qty": {"type": "r-number-input", "formInput": False},
+            "total_amount": {"type": "r-number-input", "formInput": False},
+            "status": {"type": "r-select", "props": {"options": ["Draft", "Submitted", "Cancelled"]}},
+            "updated_at": {"type": "r-time-ago", "formInput": False},
+        }
+        m.search_fields = ["voucher_no", "posting_date"]
+        return JsonResponse(m.index())
+
+    def store(self):
+        """ایجاد سند موجودی اول دوره جدید"""
+        data = self.__inputs()
+        
+        items = data.get('items', [])
+        
+        entry_id = self.stock_service.create_opening_stock_balance(
+            company_id=data['company'],
+            fiscal_year_id=data['fiscal_year'],
+            posting_date=data['posting_date'],
+            items=items,
+            user_remark=data.get('user_remark', '')
+        )
+        
+        return JsonResponse({"msg": "stored", "entry_id": str(entry_id)})
+
+    def show(self, id):
+        """دریافت جزئیات سند موجودی اول دوره"""
+        opening = OpeningStockBalances(self.request).where({"_id": ObjectId(id)}).first()
+        if not opening:
+            return JsonResponse({"msg": "not_found", "success": False}, 404)
+        
+        return JsonResponse(opening)
+
+
+class FiscalYearClosureController:
+    """کنترلر مدیریت بستن سال مالی"""
+    
+    def __init__(self, request: Request) -> None:
+        self.request = request
+        self.stock_service = StockService(request)
+
+    def __inputs(self, id=None):
+        return Validate(self.request.inputs).rules(
+            {
+                "fiscal_year": [vr.Required, vr.ObjectId],
+                "new_fiscal_year": [vr.Required, vr.ObjectId],
+                "company": [vr.Required, vr.ObjectId],
+                "closing_date": [vr.Required, vr.Date],
+                "close_type": [vr.String, vr.InList(["Full", "Partial"])],
+                "user_remark": [vr.String, vr.MaxLen(500)]
+            }
+        )
+
+    def index(self):
+        """دریافت لیست عملیات بستن سال مالی"""
+        m = Table(FiscalYearClosures(self.request))
+        m.fields = {
+            "_id": {"type": "r-text-input", "formInput": False},
+            "closure_no": {"type": "r-text-input"},
+            "fiscal_year": {"type": "r-select"},
+            "new_fiscal_year": {"type": "r-select"},
+            "closing_date": {"type": "r-date-input"},
+            "status": {"type": "r-select", "props": {"options": ["Draft", "In Progress", "Completed", "Failed"]}},
+            "net_profit_loss": {"type": "r-number-input", "formInput": False},
+            "total_stock_value": {"type": "r-number-input", "formInput": False},
+            "completed_at": {"type": "r-time-ago", "formInput": False},
+        }
+        m.search_fields = ["closure_no", "fiscal_year"]
+        return JsonResponse(m.index())
+
+    def store(self):
+        """اجرای عملیات بستن سال مالی"""
+        data = self.__inputs()
+        
+        closure_id = self.stock_service.close_fiscal_year(
+            company_id=data['company'],
+            fiscal_year_id=data['fiscal_year'],
+            new_fiscal_year_id=data['new_fiscal_year'],
+            closing_date=data['closing_date'],
+            close_type=data.get('close_type', 'Full'),
+            user_remark=data.get('user_remark', '')
+        )
+        
+        closure = FiscalYearClosures(self.request).where({"_id": closure_id}).first()
+        return JsonResponse({"msg": "completed", "closure": closure})
+
+    def show(self, id):
+        """دریافت جزئیات عملیات بستن سال مالی"""
+        closure = FiscalYearClosures(self.request).where({"_id": ObjectId(id)}).first()
+        if not closure:
+            return JsonResponse({"msg": "not_found", "success": False}, 404)
+        
+        return JsonResponse(closure)
