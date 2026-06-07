@@ -1,5 +1,9 @@
 import app.company.route
-import app.company.route
+import app.accounts.route
+import app.stock.route
+import app.buying.route
+import app.selling.route
+import app.setup.route
 import app.extension.codenus.activity.route
 import app.extension.codenus.menu.route
 import app.extension.codenus.permission.route
